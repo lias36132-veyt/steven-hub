@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>王者荣耀 - Classé 5v5</title>
+    <style>
+        * { box-sizing: border-box; user-select: none; }
+        body { margin: 0; background: #090c12; color: #f5e6c8; font-family: 'Segoe UI', Arial, sans-serif; overflow: hidden; }
+        #select-screen {
+            position: fixed; inset: 0; background: radial-gradient(circle at center, #1b2436 0%, #090c12 100%);
+            display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 30;
+        }
+        .title-logo { font-size: 3rem; font-weight: bold; color: #ffd700; text-shadow: 0 0 20px rgba(255, 215, 0, 0.6); }
+        .rank-badge { background: linear-gradient(90deg, #b45309, #ffd700, #b45309); color: #111; padding: 4px 18px; border-radius: 20px; font-weight: 900; margin: 8px 0 25px; }
+        .heroes-grid { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; max-width: 1100px; }
+        .hero-card {
+            width: 195px; background: linear-gradient(180deg, #162033 0%, #0d131f 100%);
+            border: 2px solid #4a3f28; border-radius: 12px; padding: 15px; text-align: center; cursor: pointer;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+        .hero-card:hover { transform: translateY(-8px); border-color: #ffd700; }
+        .hero-avatar { width: 70px; height: 70px; border-radius: 50%; margin: 0 auto 10px; display: flex; align-items: center; justify-content: center; font-size: 2.3rem; border: 3px solid #ffd700; }
+        .hero-role { font-size: 0.78rem; color: #ffd700; font-weight: bold; margin-bottom: 5px; }
+        .hero-desc { font-size: 0.78rem; color: #b0bec5; line-height: 1.35; }
+
+        #hud-top {
+            position: fixed; top: 12px; left: 50%; transform: translateX(-50%); display: none; gap: 25px;
+            background: rgba(12, 16, 26, 0.92); border: 2px solid #d4af37; padding: 8px 26px; border-radius: 20px; font-weight: bold; z-index: 10;
+        }
+        #shop-panel {
+            position: fixed; top: 65px; left: 15px; display: none; flex-direction: column; gap: 6px;
+            background: rgba(12, 16, 26, 0.9); border: 1px solid #d4af37; padding: 10px; border-radius: 10px; z-index: 10;
+        }
+        .item-btn { background: #1d273b; border: 1px solid #5c4d2e; color: #fff; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 0.8rem; text-align: left; }
+        .item-btn:hover { border-color: #ffd700; background: #283550; }
+
+        #skills-bar { position: fixed; bottom: 20px; right: 30px; display: none; gap: 15px; z-index: 10; }
+        .skill {
+            width: 72px; height: 72px; border-radius: 50%; background: radial-gradient(circle, #22304a 0%, #101724 100%);
+            border: 3px solid #ffd700; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; position: relative;
+        }
+        .skill.ult { width: 82px; height: 82px; border-color: #ff5252; }
+        .skill strong { font-size: 1.1rem; color: #fff; }
+        .skill span { font-size: 0.65rem; color: #ffd700; }
+        .cd { position: absolute; inset: 0; background: rgba(0,0,0,0.8); border-radius: 50%; display: none; align-items: center; justify-content: center; font-size: 1.3rem; font-weight: bold; color: #ff5252; }
+        
+        #minimap { position: fixed; bottom: 18px; left: 18px; border: 2px solid #d4af37; background: #0d1512; border-radius: 8px; display: none; z-index: 10; }
+        #end-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.9); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 40; }
+        .btn-gold { background: linear-gradient(180deg, #ffd700, #c79a00); color: #111; border: none; padding: 12px 30px; font-size: 1.2rem; font-weight: bold; border-radius: 8px; cursor: pointer; margin-top: 15px; }
+        canvas#game { display: block; }
+    </style>
+</head>
+<body>
+
+    <div id="select-screen">
+        <div class="title-logo">王者荣耀</div>
+        <div class="rank-badge">🏆 MODE CLASSÉ 5v5 (RANKED)</div>
+        <div class="heroes-grid">
+            <div class="hero-card" onclick="startGame('Arthur')">
+                <div class="hero-avatar" style="background:#1e3a8a;">🛡️</div>
+                <h3>Arthur (亚瑟)</h3>
+                <div class="hero-role">Guerrier / Tank</div>
+                <div class="hero-desc"><b>Q:</b> Bouclier Vitesse<br><b>W:</b> Lames Tournoyantes<br><b>E:</b> Épée Sacrée (Zone)</div>
+            </div>
+            <div class="hero-card" onclick="startGame('HouYi')">
+                <div class="hero-avatar" style="background:#b45309;">🏹</div>
+                <h3>Hou Yi (后羿)</h3>
+                <div class="hero-role">Tireur (ADC)</div>
+                <div class="hero-desc"><b>Q:</b> Tir Triple Rapide<br><b>W:</b> Pluie de Flèches<br><b>E:</b> Phénix Solaire</div>
+            </div>
+            <div class="hero-card" onclick="startGame('Daji')">
+                <div class="hero-avatar" style="background:#9d174d;">🦊</div>
+                <h3>Daji (妲己)</h3>
+                <div class="hero-role">Mage / Burst</div>
+                <div class="hero-desc"><b>Q:</b> Onde Spirituelle<br><b>W:</b> Charme (Étourdit)<br><b>E:</b> 5 Feux Follets</div>
+            </div>
+            <div class="hero-card" onclick="startGame('Luban')">
+                <div class="hero-avatar" style="background:#047857;">🤖</div>
+                <h3>Luban No.7 (鲁班)</h3>
+                <div class="hero-role">Tireur / Rafale</div>
+                <div class="hero-desc"><b>Q:</b> Grenade Explosive<br><b>W:</b> Missile Requin<br><b>E:</b> Bombardement</div>
+            </div>
+            <div class="hero-card" onclick="startGame('Wukong')">
+                <div class="hero-avatar" style="background:#7c2d12;">🐒</div>
+                <h3>Sun Wukong (孙悟空)</h3>
+                <div class="hero-role">Assassin / Jungle</div>
+                <div class="hero-desc"><b>Q:</b> Bouclier Doré<br><b>W:</b> Bond du Nuage<br><b>E:</b> Bâton Géant (Stun)</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="hud-top">
+        <span style="color:#4fc3f7;">Équipe Bleue (5): <span id="score-blue">0</span></span>
+        <span>🏆 CLASSÉ 5v5 | ⏱️ <span id="timer">00:00</span> | 💰 <span id="gold" style="color:#ffd700;">400</span></span>
+        <span style="color:#ff5252;">Équipe Rouge (5): <span id="score-red">0</span></span>
+    </div>
+
+    <div id="shop-panel">
+        <strong style="color:#ffd700; font-size:0.85rem;">🛒 Équipement (Clic: Bouger | Q/W/E: Sorts | B: Base)</strong>
+        <button class="item-btn" onclick="buyItem('atk', 300)">⚔️ Lame du Roi (+40 ATQ) - 300g</button>
+        <button class="item-btn" onclick="buyItem('hp', 300)">❤️ Armure Domination (+450 PV) - 300g</button>
+        <button class="item-btn" onclick="buyItem('spd', 250)">👢 Bottes de Guerre (+1.2 VIT) - 250g</button>
+    </div>
+
+    <canvas id="minimap" width="210" height="120"></canvas>
+
+    <div id="skills-bar">
+        <div class="skill" onclick="useSkill(player, 'Q')"><strong>Q</strong><span id="name-Q">Sort 1</span><div class="cd" id="cd-Q"></div></div>
+        <div class="skill" onclick="useSkill(player, 'W')"><strong>W</strong><span id="name-W">Sort 2</span><div class="cd" id="cd-W"></div></div>
+        <div class="skill ult" onclick="useSkill(player, 'E')"><strong>E</strong><span id="name-E">ULTIME</span><div class="cd" id="cd-E"></div></div>
+    </div>
+
+    <div id="end-modal">
+        <h1 id="end-text" style="font-size:4rem; margin:0;">VICTORY</h1>
+        <p id="end-rank-gain" style="font-size:1.4rem; color:#ffd700; margin-top:10px;">⭐ Étoile Classée +1</p>
+        <button class="btn-gold" onclick="location.reload()">Rejouer en Classé</button>
+    </div>
+
+    <canvas id="game"></canvas>
+
+    <script>
+        const canvas = document.getElementById('game');
+        const ctx = canvas.getContext('2d');
+        const miniCanvas = document.getElementById('minimap');
+        const miniCtx = miniCanvas.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const MAP_W = 3000;
+        const MAP_H = 1700;
+
+        let chosenHero = 'Arthur';
+        let gameStarted = false;
+        let gameOver = false;
+        let frame = 0;
+        let gold = 400;
+        let blueKills = 0;
+        let redKills = 0;
+
+        const HERO_STATS = {
+            Arthur: { icon: '🛡️', color: '#2563eb', hp: 1700, atk: 85, range: 95, speed: 4.5, q:'Vitesse', w:'Tornade', e:'Épée Roi' },
+            HouYi:  { icon: '🏹', color: '#d97706', hp: 1100, atk: 105, range: 240, speed: 4.3, q:'Triple', w:'Pluie', e:'Phénix' },
+            Daji:   { icon: '🦊', color: '#db2777', hp: 1050, atk: 80, range: 220, speed: 4.4, q:'Onde', w:'Charme', e:'5 Feux' },
+            Luban:  { icon: '🤖', color: '#059669', hp: 1050, atk: 110, range: 250, speed: 4.2, q:'Grenade', w:'Requin', e:'Bombe' },
+            Wukong: { icon: '🐒', color: '#b45309', hp: 1350, atk: 115, range: 100, speed: 4.8, q:'Garde', w:'Bond', e:'Bâton' }
+        };
+
+        let heroes = [];
+        let player = null;
+        let minions = [];
+        let projectiles = [];
+        let effects = [];
+
+        let structures = [
+            { team: 'blue', type: 'nexus', x: 180, y: 850, r: 58, hp: 4000, maxHp: 4000, range: 270, dmg: 130, cd: 0 },
+            { team: 'red',  type: 'nexus', x: 2820, y: 850, r: 58, hp: 4000, maxHp: 4000, range: 270, dmg: 130, cd: 0 },
+            { team: 'blue', type: 'tower', x: 650, y: 280, r: 34, hp: 1800, maxHp: 1800, range: 220, dmg: 85, cd: 0 },
+            { team: 'blue', type: 'tower', x: 1150, y: 280, r: 34, hp: 1800, maxHp: 1800, range: 220, dmg: 85, cd: 0 },
+            { team: 'red',  type: 'tower', x: 1850, y: 280, r: 34, hp: 1800, maxHp: 1800, range: 220, dmg: 85, cd: 0 },
