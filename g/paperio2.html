@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Paper.io 2 Offline</title>
+    <style>
+        body { margin: 0; background-color: #111; color: white; font-family: Arial, sans-serif; overflow: hidden; display: flex; flex-direction: column; align-items: center; }
+        #hud { position: fixed; top: 15px; left: 20px; right: 20px; display: flex; justify-content: space-between; pointer-events: none; z-index: 10; }
+        .box { background: rgba(0, 0, 0, 0.7); padding: 10px 18px; border-radius: 8px; border: 1px solid #333; font-size: 1.1rem; font-weight: bold; }
+        #gameover { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 20; }
+        button { margin-top: 15px; padding: 12px 24px; font-size: 1.1rem; background: #1a8cff; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        button:hover { background: #0073e6; }
+        canvas { display: block; background: #e8ecf1; }
+    </style>
+</head>
+<body>
+    <div id="hud">
+        <div class="box">Territoire : <span id="pct">0.0</span>%</div>
+        <div class="box">Éliminations : <span id="kills">0</span></div>
+        <div class="box" style="font-size: 0.9rem; color: #ccc;">Flèches / ZQSD ou Souris</div>
+    </div>
+    <div id="gameover">
+        <h1>Éliminé !</h1>
+        <p>Territoire max : <span id="final-pct">0</span>%</p>
+        <button onclick="location.reload()">Rejouer</button>
+    </div>
+    <canvas id="canvas"></canvas>
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+        const CELL = 20, COLS = 60, ROWS = 60, TOTAL_CELLS = COLS * ROWS;
+        let grid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+        let trailGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+        const COLORS = {
+            1: { body: '#ff2e4c', territory: '#ff8fa0', trail: 'rgba(255, 46, 76, 0.5)' },
+            2: { body: '#1a8cff', territory: '#85c2ff', trail: 'rgba(26, 140, 255, 0.5)' },
+            3: { body: '#2ecc71', territory: '#95e8b8', trail: 'rgba(46, 204, 113, 0.5)' },
+            4: { body: '#f39c12', territory: '#fad089', trail: 'rgba(243, 156, 18, 0.5)' }
+        };
+        let kills = 0, maxPct = 0, gameOver = false;
+
+        class Entity {
+            constructor(id, startX, startY, isBot = false) {
+                this.id = id; this.x = startX; this.y = startY;
+                this.dx = 1; this.dy = 0; this.nextDx = 1; this.nextDy = 0;
+                this.isBot = isBot; this.alive = true; this.trail = [];
+                this.claimStartZone(startX, startY);
+            }
+            claimStartZone(cx, cy) {
+                for (let y = cy - 2; y <= cy + 2; y++) {
+                    for (let x = cx - 2; x <= cx + 2; x++) {
+                        if (x >= 0 && x < COLS && y >= 0 && y < ROWS) grid[y][x] = this.id;
+                    }
+                }
+            }
+            update() {
+                if (!this.alive) return;
+                if (this.isBot) this.botAI();
+                if (this.nextDx !== -this.dx || this.nextDy !== -this.dy) { this.dx = this.nextDx; this.dy = this.nextDy; }
+                this.x += this.dx; this.y += this.dy;
+                if (this.x < 0 || this.x >= COLS || this.y < 0 || this.y >= ROWS) { this.die(); return; }
+
+                const hitTrailId = trailGrid[this.y][this.x];
+                if (hitTrailId !== 0) {
+                    const victim = entities.find(e => e.id === hitTrailId);
+                    if (victim && victim.alive) {
+                        if (victim.id !== this.id && this.id === 1) { kills++; document.getElementById('kills').innerText = kills; }
+                        victim.die();
+                        if (victim.id === this.id) return;
+                    }
+                }
+                if (grid[this.y][this.x] !== this.id) {
+                    trailGrid[this.y][this.x] = this.id;
+                    this.trail.push({ x: this.x, y: this.y });
+                } else if (this.trail.length > 0) {
+                    this.captureTerritory();
+                }
+            }
+            captureTerritory() {
+                for (const p of this.trail) { grid[p.y][p.x] = this.id; trailGrid[p.y][p.x] = 0; }
+                this.trail = [];
+                let visited = Array.from({ length: ROWS }, () => Array(COLS).fill(false)), queue = [];
+                for (let x = 0; x < COLS; x++) {
+                    if (grid[0][x] !== this.id) { queue.push([x, 0]); visited[0][x] = true; }
+                    if (grid[ROWS - 1][x] !== this.id) { queue.push([x, ROWS - 1]); visited[ROWS - 1][x] = true; }
+                }
+                for (let y = 0; y < ROWS; y++) {
+                    if (grid[y][0] !== this.id) { queue.push([0, y]); visited[y][0] = true; }
+                    if (grid[y][COLS - 1] !== this.id) { queue.push([COLS - 1, y]); visited[y][COLS - 1] = true; }
+                }
+                const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+                while (queue.length > 0) {
+                    const [cx, cy] = queue.shift();
+                    for (const [ddx, ddy] of dirs) {
+                        const nx = cx + ddx, ny = cy + ddy;
+                        if (nx >= 0 && nx < COLS && ny >= 0 && ny < ROWS && !visited[ny][nx] && grid[ny][nx] !== this.id) {
+                            visited[ny][nx] = true; queue.push([nx, ny]);
+                        }
+                    }
+                }
+                for (let y = 0; y < ROWS; y++) {
+                    for (let x = 0; x < COLS; x++) { if (!visited[y][x]) grid[y][x] = this.id; }
+                }
+            }
+            botAI() {
+                const possible = [{ dx: 1, dy: 0 }, { dx: -1, dy: 0 }, { dx: 0, dy: 1 }, { dx: 0, dy: -1 }].filter(d => {
+                    if (d.dx === -this.dx && d.dy === -this.dy) return false;
+                    const nx = this.x + d.dx, ny = this.y + d.dy;
+                    return nx >= 1 && nx < COLS - 1 && ny >= 1 && ny < ROWS - 1 && trailGrid[ny][nx] !== this.id;
+                });
+                if (possible.length > 0 && (Math.random() < 0.12 || !possible.some(d => d.dx === this.dx && d.dy === this.dy))) {
+                    const choice = possible[Math.floor(Math.random() * possible.length)];
+                    this.nextDx = choice.dx; this.nextDy = choice.dy;
+                }
+            }
+            die() {
+                this.alive = false;
+                for (let y = 0; y < ROWS; y++) {
+                    for (let x = 0; x < COLS; x++) {
+                        if (grid[y][x] === this.id) grid[y][x] = 0;
+                        if (trailGrid[y][x] === this.id) trailGrid[y][x] = 0;
+                    }
+                }
+                this.trail = [];
+                if (this.id === 1) {
+                    gameOver = true;
+                    document.getElementById('final-pct').innerText = maxPct.toFixed(1);
+                    document.getElementById('gameover').style.display = 'flex';
+                } else {
+                    setTimeout(() => {
+                        if (!gameOver) {
+                            const rx = Math.floor(Math.random() * (COLS - 10)) + 5, ry = Math.floor(Math.random() * (ROWS - 10)) + 5;
+                            this.x = rx; this.y = ry; this.alive = true; this.claimStartZone(rx, ry);
+                        }
+                    }, 2000);
+                }
+            }
+        }
+
+        const player = new Entity(1, 10, 10, false);
+        const entities = [player, new Entity(2, 48, 12, true), new Entity(3, 12, 48, true), new Entity(4, 48, 48, true)];
+
+        document.addEventListener('keydown', e => {
+            const k = e.key.toLowerCase();
+            if (k === 'arrowup' || k === 'z' || k === 'w') { player.nextDx = 0; player.nextDy = -1; }
+            if (k === 'arrowdown' || k === 's') { player.nextDx = 0; player.nextDy = 1; }
+            if (k === 'arrowleft' || k === 'q' || k === 'a') { player.nextDx = -1; player.nextDy = 0; }
+            if (k === 'arrowright' || k === 'd') { player.nextDx = 1; player.nextDy = 0; }
+        });
+        canvas.addEventListener('click', e => {
+            const dx = e.clientX - canvas.width / 2, dy = e.clientY - canvas.height / 2;
+            if (Math.abs(dx) > Math.abs(dy)) { player.nextDx = dx > 0 ? 1 : -1; player.nextDy = 0; }
+            else { player.nextDx = 0; player.nextDy = dy > 0 ? 1 : -1; }
+        });
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const camX = canvas.width / 2 - player.x * CELL - CELL / 2;
+            const camY = canvas.height / 2 - player.y * CELL - CELL / 2;
+            ctx.save(); ctx.translate(camX, camY);
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, COLS * CELL, ROWS * CELL);
+            ctx.strokeStyle = '#e0e6ed'; ctx.lineWidth = 1;
+            for (let x = 0; x <= COLS; x++) { ctx.beginPath(); ctx.moveTo(x * CELL, 0); ctx.lineTo(x * CELL, ROWS * CELL); ctx.stroke(); }
+            for (let y = 0; y <= ROWS; y++) { ctx.beginPath(); ctx.moveTo(0, y * CELL); ctx.lineTo(COLS * CELL, y * CELL); ctx.stroke(); }
+
+            let playerCells = 0;
+            for (let y = 0; y < ROWS; y++) {
+                for (let x = 0; x < COLS; x++) {
+                    const owner = grid[y][x];
+                    if (owner !== 0) {
+                        if (owner === 1) playerCells++;
+                        ctx.fillStyle = COLORS[owner].territory; ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
+                    }
+                    const trailOwner = trailGrid[y][x];
+                    if (trailOwner !== 0) {
+ctx.fillStyle = COLORS[trailOwner].trail; ctx.fillRect(x * CELL + 3, y * CELL + 3, CELL - 6, CELL - 6);
+}
+}
+}
+ctx.strokeStyle = '#333'; ctx.lineWidth = 4; ctx.strokeRect(0, 0, COLS * CELL, ROWS * CELL);
+for (const ent of entities) {
+if (!ent.alive) continue;
+ctx.fillStyle = COLORS[ent.id].body; ctx.fillRect(ent.x * CELL - 2, ent.y * CELL - 2, CELL + 4, CELL + 4);
+ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.strokeRect(ent.x * CELL - 2, ent.y * CELL - 2, CELL + 4, CELL + 4);
+}
+ctx.restore();
+const pct = (playerCells / TOTAL_CELLS) * 100;
+if (pct > maxPct) maxPct = pct;
+document.getElementById('pct').innerText = pct.toFixed(1);
+}
+setInterval(() => { if (!gameOver) { entities.forEach(e => e.update()); draw(); } }, 110);
+draw();
