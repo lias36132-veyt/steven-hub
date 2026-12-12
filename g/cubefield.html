@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Cube Field</title>
+    <style>
+        body { margin: 0; background: #777; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; font-family: Arial, sans-serif; color: white; }
+        canvas { background: #888888; border: 3px solid #222; }
+    </style>
+</head>
+<body>
+    <h2>Score : <span id="score">0</span> (Flèches Gauche / Droite)</h2>
+    <canvas id="game" width="500" height="500"></canvas>
+    <script>
+        const c = document.getElementById('game'), ctx = c.getContext('2d');
+        let player = { x: 240, y: 440, size: 20 }, cubes = [], score = 0, keys = {}, over = false;
+        document.addEventListener('keydown', e => keys[e.key] = true);
+        document.addEventListener('keyup', e => keys[e.key] = false);
+        function loop() {
+            if (over) return;
+            ctx.clearRect(0, 0, 500, 500);
+            if (keys['ArrowLeft'] && player.x > 0) player.x -= 6;
+            if (keys['ArrowRight'] && player.x < 480) player.x += 6;
+            ctx.fillStyle = '#222';
+            ctx.beginPath(); ctx.moveTo(player.x + 10, player.y); ctx.lineTo(player.x, player.y + 25); ctx.lineTo(player.x + 20, player.y + 25); ctx.fill();
+            if (Math.random() < 0.08) cubes.push({ x: Math.random() * 470, y: -30, s: 25 + Math.random() * 15, col: Math.random() < 0.5 ? '#ffcc00' : '#ff4400' });
+            cubes.forEach(b => {
+                b.y += 5 + score / 500;
+                ctx.fillStyle = b.col; ctx.fillRect(b.x, b.y, b.s, b.s);
+                ctx.strokeStyle = '#333'; ctx.strokeRect(b.x, b.y, b.s, b.s);
+                if (player.x < b.x + b.s && player.x + 15 > b.x && player.y < b.y + b.s && player.y + 20 > b.y) {
+                    over = true; alert("Perdu ! Score : " + score); location.reload();
+                }
+            });
+            cubes = cubes.filter(b => b.y < 520);
+            score++; document.getElementById('score').innerText = score;
+            requestAnimationFrame(loop);
+        }
+        loop();
+    </script>
+</body>
+</html>
