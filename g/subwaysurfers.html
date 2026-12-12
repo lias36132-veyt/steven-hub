@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Subway Surfers Offline</title>
+    <style>
+        body { margin: 0; background-color: #1a1a2e; color: white; font-family: Arial, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; overflow: hidden; user-select: none; }
+        #hud { position: absolute; top: 20px; display: flex; gap: 30px; font-size: 1.3rem; font-weight: bold; background: rgba(0, 0, 0, 0.6); padding: 10px 25px; border-radius: 12px; border: 1px solid #444; }
+        canvas { background: linear-gradient(to bottom, #87ceeb 0%, #e0f7fa 40%, #555 40%, #333 100%); border: 3px solid #222; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
+        #controls-hint { margin-top: 12px; color: #aaa; font-size: 0.95rem; }
+        #gameover { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 20; }
+        button { margin-top: 15px; padding: 12px 28px; font-size: 1.2rem; background: #ff9800; color: #111; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        button:hover { background: #ffa726; }
+    </style>
+</head>
+<body>
+    <div id="hud">
+        <div>Score : <span id="score">0</span></div>
+        <div style="color: #ffd700;">🪙 Pièces : <span id="coins">0</span></div>
+    </div>
+    <div id="gameover">
+        <h1 style="color: #ff5252; font-size: 2.5rem;">Crash !</h1>
+        <p style="font-size: 1.3rem;">Score : <span id="final-score">0</span> | Pièces : <span id="final-coins">0</span></p>
+        <button onclick="location.reload()">Rejouer</button>
+    </div>
+    <canvas id="game" width="420" height="620"></canvas>
+    <div id="controls-hint">Flèches / ZQSD : Gauche, Droite, Sauter (Haut), Glisser (Bas)</div>
+    <script>
+        const canvas = document.getElementById('game');
+        const ctx = canvas.getContext('2d');
+        const LANES =;
+        let currentLane = 1;
+        let playerX = LANES[1];
+        let playerY = 500;
+        let isJumping = false, jumpTimer = 0, isRolling = false, rollTimer = 0;
+        let score = 0, coins = 0, speed = 6, frame = 0, gameOver = false;
+        let obstacles = [], coinItems = [];
+
+        document.addEventListener('keydown', e => {
+            if (gameOver) return;
+            const k = e.key.toLowerCase();
+            if ((k === 'arrowleft' || k === 'a' || k === 'q') && currentLane > 0) currentLane--;
+            else if ((k === 'arrowright' || k === 'd') && currentLane < 2) currentLane++;
+            else if ((k === 'arrowup' || k === 'w' || k === 'z' || k === ' ') && !isJumping) { isJumping = true; jumpTimer = 32; isRolling = false; }
+            else if ((k === 'arrowdown' || k === 's') && !isRolling) { isRolling = true; rollTimer = 30; isJumping = false; }
+        });
+
+        function spawnEntities() {
+            if (frame % Math.max(32, Math.floor(60 - speed * 2)) === 0) {
+                const blockedLane = Math.floor(Math.random() * 3);
+                const types = ['train', 'barrier_low', 'barrier_high'];
+                const type = types[Math.floor(Math.random() * types.length)];
+                obstacles.push({ lane: blockedLane, y: -120, type });
+                if (Math.random() < 0.45) {
+                    obstacles.push({ lane: (blockedLane + 1) % 3, y: -120, type: 'train' });
+                }
+                const freeLane = (blockedLane + 2) % 3;
+                for (let i = 0; i < 4; i++) coinItems.push({ lane: freeLane, y: -120 - i * 45, collected: false });
+            }
+        }
+
+        function update() {
+            if (gameOver) return;
+            frame++;
+            score += 0.25;
+            if (frame % 300 === 0 && speed < 14) speed += 0.5;
+            playerX += (LANES[currentLane] - playerX) * 0.25;
+            if (isJumping) { jumpTimer--; if (jumpTimer <= 0) isJumping = false; }
+            if (isRolling) { rollTimer--; if (rollTimer <= 0) isRolling = false; }
+            spawnEntities();
+
+            coinItems.forEach(c => {
+                c.y += speed;
+                if (!c.collected && c.lane === currentLane && Math.abs(c.y - playerY) < 35) { c.collected = true; coins++; score += 10; }
+            });
+            coinItems = coinItems.filter(c => c.y < 700 && !c.collected);
+
+            obstacles.forEach(obs => {
+                obs.y += speed;
+                const hitHeight = obs.type === 'train' ? 110 : 30;
+                if (obs.lane === currentLane && obs.y + hitHeight > playerY - 20 && obs.y < playerY + 25) {
+                    let safe = (obs.type === 'barrier_low' && isJumping) || (obs.type === 'barrier_high' && isRolling);
+                    if (!safe) {
+                        gameOver = true;
+                        document.getElementById('final-score').innerText = Math.floor(score);
+                        document.getElementById('final-coins').innerText = coins;
+                        document.getElementById('gameover').style.display = 'flex';
+                    }
+                }
+            });
+            obstacles = obstacles.filter(obs => obs.y < 700);
+            document.getElementById('score').innerText = Math.floor(score);
+            document.getElementById('coins').innerText = coins;
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#444'; ctx.fillRect(30, 0, 360, canvas.height);
+            LANES.forEach(lx => {
+                ctx.fillStyle = '#5d4037';
+                for (let ty = (frame * speed) % 40 - 40; ty < canvas.height; ty += 40) ctx.fillRect(lx - 32, ty, 64, 8);
+                ctx.fillStyle = '#b0bec5';
+                ctx.fillRect(lx - 24, 0, 5, canvas.height); ctx.fillRect(lx + 19, 0, 5, canvas.height);
+            });
+            coinItems.forEach(c => {
+                const cx = LANES[c.lane];
+                ctx.fillStyle = '#ffd700'; ctx.beginPath(); ctx.arc(cx, c.y, 12, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = '#ff8f00'; ctx.lineWidth = 3; ctx.stroke();
+            });
+            obstacles.forEach(obs => {
+                const ox = LANES[obs.lane];
+                if (obs.type === 'train') {
+                    ctx.fillStyle = '#d32f2f'; ctx.fillRect(ox - 34, obs.y, 68, 110);
+                    ctx.fillStyle = '#ffeb3b'; ctx.fillRect(ox - 26, obs.y + 85, 52, 16);
+                    ctx.strokeStyle = '#111'; ctx.lineWidth = 3; ctx.strokeRect(ox - 34, obs.y, 68, 110);
+                } else if (obs.type === 'barrier_low') {
+                    ctx.fillStyle = '#ff9800'; ctx.fillRect(ox - 36, obs.y, 72, 22);
+                    ctx.fillStyle = '#fff'; ctx.fillRect(ox - 20, obs.y, 12, 22); ctx.fillRect(ox + 10, obs.y, 12, 22);
+                } else if (obs.type === 'barrier_high') {
+                    ctx.fillStyle = '#2196f3'; ctx.fillRect(ox - 38, obs.y - 15, 76, 35);
+                    ctx.fillStyle = '#fff'; ctx.font = 'bold 11px Arial'; ctx.fillText('GLISSER', ox - 23, obs.y + 6);
+                }
+            });
+            ctx.save();
+            let scale = isJumping ? 1.35 : (isRolling ? 0.65 : 1);
+            ctx.translate(playerX, playerY); ctx.scale(scale, scale);
+            ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.ellipse(0, 22, 20, 8, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#00b0ff'; ctx.fillRect(-16, -15, 32, 32);
+            ctx.fillStyle = '#ffcc80'; ctx.beginPath(); ctx.arc(0, -24, 13, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#ff1744'; ctx.fillRect(-14, -36, 28, 10);
+            ctx.restore();
+        }
+        function loop() { update(); draw(); requestAnimationFrame(loop); }
+        loop();
+    </script>
+</body>
+</html>
