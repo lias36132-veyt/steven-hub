@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Cookie Clicker</title>
+    <style>
+        body { background: #141414; color: white; font-family: Arial, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; user-select: none; }
+        #cookie { font-size: 9rem; cursor: pointer; transition: transform 0.08s; }
+        #cookie:active { transform: scale(0.9); }
+        button { margin-top: 15px; padding: 12px 20px; font-size: 1rem; background: #2a2a2a; color: white; border: 1px solid #555; border-radius: 8px; cursor: pointer; }
+        button:hover { background: #3a3a3a; }
+    </style>
+</head>
+<body>
+    <h1><span id="count">0</span> Cookies</h1>
+    <p><span id="cps">0</span> par seconde</p>
+    <div id="cookie" onclick="clickCookie()">🍪</div>
+    <button onclick="buy('cursor')">Curseur (+1/s) — Coût : <span id="cost-cursor">15</span></button>
+    <button onclick="buy('grandma')">Grand-mère (+5/s) — Coût : <span id="cost-grandma">100</span></button>
+    <script>
+        let cookies = Number(localStorage.getItem('cc_cookies')) || 0;
+        let cps = Number(localStorage.getItem('cc_cps')) || 0;
+        let costCursor = Number(localStorage.getItem('cc_c1')) || 15;
+        let costGrandma = Number(localStorage.getItem('cc_c2')) || 100;
+        function update() {
+            document.getElementById('count').innerText = Math.floor(cookies);
+            document.getElementById('cps').innerText = cps;
+            document.getElementById('cost-cursor').innerText = costCursor;
+            document.getElementById('cost-grandma').innerText = costGrandma;
+            localStorage.setItem('cc_cookies', cookies); localStorage.setItem('cc_cps', cps);
+            localStorage.setItem('cc_c1', costCursor); localStorage.setItem('cc_c2', costGrandma);
+        }
+        function clickCookie() { cookies++; update(); }
+        function buy(type) {
+            if (type === 'cursor' && cookies >= costCursor) { cookies -= costCursor; cps += 1; costCursor = Math.floor(costCursor * 1.3); }
+            if (type === 'grandma' && cookies >= costGrandma) { cookies -= costGrandma; cps += 5; costGrandma = Math.floor(costGrandma * 1.4); }
+            update();
+        }
+        setInterval(() => { cookies += cps / 10; update(); }, 100);
+        update();
+    </script>
+</body>
+</html>
