@@ -6,139 +6,31 @@
     <title>NEXUS ARCADE</title>
     <link id="favicon" rel="icon" href="">
     <style>
-        :root {
-            --bg-main: #07080f;
-            --bg-card: rgba(22, 26, 46, 0.75);
-            --accent-1: #00f5d4;
-            --accent-2: #9b5de5;
-            --accent-3: #f15bb5;
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-        }
-        body.light-mode {
-            --bg-main: #eef2f6;
-            --bg-card: rgba(255, 255, 255, 0.85);
-            --text-main: #0f172a;
-            --text-muted: #475569;
-        }
+        :root { --bg: #07080f; --card: rgba(22,26,46,0.75); --c1: #00f5d4; --c2: #9b5de5; --c3: #f15bb5; --txt: #f8fafc; --mut: #94a3b8; }
+        body.light-mode { --bg: #eef2f6; --card: rgba(255,255,255,0.85); --txt: #0f172a; --mut: #475569; }
         * { box-sizing: border-box; }
-        body {
-            margin: 0;
-            font-family: 'Segoe UI', system-ui, sans-serif;
-            background: radial-gradient(circle at top right, #1b1438 0%, var(--bg-main) 55%);
-            color: var(--text-main);
-            min-height: 100vh;
-            padding: 25px 6%;
-            transition: background 0.3s, color 0.3s;
-        }
-        body.light-mode { background: radial-gradient(circle at top right, #dbeafe 0%, var(--bg-main) 60%); }
-
-        header {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            align-items: center;
-            gap: 15px;
-            background: var(--bg-card);
-            backdrop-filter: blur(12px);
-            border: 1px solid rgba(155, 93, 229, 0.35);
-            padding: 16px 26px;
-            border-radius: 18px;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
-        }
-        .brand {
-            font-size: 1.5rem;
-            font-weight: 900;
-            letter-spacing: 1.5px;
-            background: linear-gradient(90deg, var(--accent-1), var(--accent-3));
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
+        body { margin: 0; font-family: system-ui, sans-serif; background: radial-gradient(circle at top right, #1b1438 0%, var(--bg) 55%); color: var(--txt); min-height: 100vh; padding: 25px 6%; }
+        body.light-mode { background: radial-gradient(circle at top right, #dbeafe 0%, var(--bg) 60%); }
+        header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 15px; background: var(--card); backdrop-filter: blur(12px); border: 1px solid rgba(155,93,229,0.35); padding: 16px 26px; border-radius: 18px; }
+        .brand { font-size: 1.5rem; font-weight: 900; letter-spacing: 1.5px; background: linear-gradient(90deg, var(--c1), var(--c3)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
         .controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-        #search-bar {
-            background: rgba(10, 12, 24, 0.6);
-            border: 1px solid rgba(0, 245, 212, 0.4);
-            color: var(--text-main);
-            padding: 10px 16px;
-            border-radius: 12px;
-            outline: none;
-            width: 220px;
-            font-size: 0.95rem;
-        }
+        #search-bar { background: rgba(10,12,24,0.6); border: 1px solid rgba(0,245,212,0.4); color: var(--txt); padding: 10px 16px; border-radius: 12px; outline: none; width: 220px; font-size: 0.95rem; }
         body.light-mode #search-bar { background: #fff; }
-        .btn-settings {
-            background: linear-gradient(135deg, var(--accent-2), var(--accent-3));
-            color: #fff;
-            text-decoration: none;
-            padding: 10px 18px;
-            border-radius: 12px;
-            font-weight: bold;
-            font-size: 0.95rem;
-            box-shadow: 0 4px 15px rgba(241, 91, 181, 0.35);
-        }
+        .btn-settings { background: linear-gradient(135deg, var(--c2), var(--c3)); color: #fff; text-decoration: none; padding: 10px 18px; border-radius: 12px; font-weight: bold; font-size: 0.95rem; }
         .filters { display: flex; gap: 10px; margin: 24px 0 10px; flex-wrap: wrap; }
-        .filter-pill {
-            background: var(--bg-card);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            color: var(--text-muted);
-            padding: 7px 16px;
-            border-radius: 20px;
-            cursor: pointer;
-            font-weight: 600;
-            font-size: 0.85rem;
-        }
-        .filter-pill.active, .filter-pill:hover {
-            background: rgba(0, 245, 212, 0.15);
-            border-color: var(--accent-1);
-            color: var(--accent-1);
-        }
-        .grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-            gap: 24px;
-            margin-top: 20px;
-        }
-        .card {
-            background: var(--bg-card);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 20px;
-            overflow: hidden;
-            cursor: pointer;
-            transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s;
-            display: flex;
-            flex-direction: column;
-            position: relative;
-        }
-        .card:hover {
-            transform: translateY(-8px);
-            border-color: var(--accent-1);
-            box-shadow: 0 12px 30px rgba(0, 245, 212, 0.2);
-        }
-        .badge {
-            position: absolute;
-            top: 12px;
-            right: 12px;
-            background: rgba(0, 0, 0, 0.65);
-            border: 1px solid var(--accent-1);
-            color: var(--accent-1);
-            font-size: 0.7rem;
-            font-weight: bold;
-            padding: 3px 9px;
-            border-radius: 10px;
-        }
+        .filter-pill { background: var(--card); border: 1px solid rgba(255,255,255,0.12); color: var(--mut); padding: 7px 16px; border-radius: 20px; cursor: pointer; font-weight: 600; font-size: 0.85rem; }
+        .filter-pill.active, .filter-pill:hover { background: rgba(0,245,212,0.15); border-color: var(--c1); color: var(--c1); }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 24px; margin-top: 20px; }
+        .card { background: var(--card); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; overflow: hidden; cursor: pointer; transition: 0.25s; display: flex; flex-direction: column; position: relative; }
+        .card:hover { transform: translateY(-8px); border-color: var(--c1); box-shadow: 0 12px 30px rgba(0,245,212,0.2); }
+        .badge { position: absolute; top: 12px; right: 12px; background: rgba(0,0,0,0.65); border: 1px solid var(--c1); color: var(--c1); font-size: 0.7rem; font-weight: bold; padding: 3px 9px; border-radius: 10px; }
         .thumb { height: 155px; display: flex; align-items: center; justify-content: center; font-size: 3rem; font-weight: 900; }
         .card-info { padding: 16px; display: flex; justify-content: space-between; align-items: center; }
         .card-title { font-weight: 700; font-size: 1.05rem; }
-        .play-icon {
-            width: 32px; height: 32px; border-radius: 50%;
-            background: rgba(0, 245, 212, 0.15); color: var(--accent-1);
-            display: flex; align-items: center; justify-content: center; font-size: 0.9rem;
-        }
+        .play-icon { width: 32px; height: 32px; border-radius: 50%; background: rgba(0,245,212,0.15); color: var(--c1); display: flex; align-items: center; justify-content: center; font-size: 0.9rem; }
     </style>
 </head>
 <body>
-
     <header>
         <div class="brand">⚡ NEXUS ARCADE</div>
         <div class="controls">
@@ -146,70 +38,56 @@
             <a href="Settings.html" class="btn-settings">🎛️ Configurer</a>
         </div>
     </header>
-
     <div class="filters">
         <button class="filter-pill active" onclick="filtrerCategorie('all', this)">Tous les jeux</button>
         <button class="filter-pill" onclick="filtrerCategorie('arena', this)">Arène & Action</button>
         <button class="filter-pill" onclick="filtrerCategorie('arcade', this)">Arcade & Course</button>
         <button class="filter-pill" onclick="filtrerCategorie('clicker', this)">Puzzle & Clicker</button>
     </div>
-
     <div class="grid" id="games-grid">
         <div class="card" data-cat="arena" data-name="honor of kings wangzhe" onclick="lancerJeu('g/honorofkings.html')">
             <span class="badge">5v5 MOBA</span>
             <div class="thumb" style="background: linear-gradient(135deg, #1e1b4b, #b45309); color: #fde047; font-size: 2rem;">王者荣耀</div>
             <div class="card-info"><span class="card-title">Honor of Kings</span><span class="play-icon">▶</span></div>
         </div>
-
         <div class="card" data-cat="arena" data-name="brawl stars" onclick="lancerJeu('g/brawlstars.html')">
             <span class="badge">Solo / Duo / 3v3</span>
             <div class="thumb" style="background: linear-gradient(135deg, #4c1d95, #f59e0b);">💀⭐</div>
             <div class="card-info"><span class="card-title">Brawl Stars</span><span class="play-icon">▶</span></div>
         </div>
-
         <div class="card" data-cat="arcade" data-name="subway surfers" onclick="lancerJeu('g/subwaysurfers.html')">
             <span class="badge">Course</span>
             <div class="thumb" style="background: linear-gradient(135deg, #0284c7, #ea580c);">🚆🏃</div>
             <div class="card-info"><span class="card-title">Subway Surfers</span><span class="play-icon">▶</span></div>
         </div>
-
         <div class="card" data-cat="arena" data-name="paper io 2" onclick="lancerJeu('g/paperio2.html')">
             <span class="badge">Territoire</span>
             <div class="thumb" style="background: linear-gradient(135deg, #be123c, #fda4af);">🟥🗺️</div>
             <div class="card-info"><span class="card-title">Paper.io 2</span><span class="play-icon">▶</span></div>
         </div>
-
         <div class="card" data-cat="arcade" data-name="cube field" onclick="lancerJeu('g/cubefield.html')">
             <span class="badge">Réflexes</span>
             <div class="thumb" style="background: linear-gradient(135deg, #334155, #eab308);">🔺🟧</div>
             <div class="card-info"><span class="card-title">Cube Field</span><span class="play-icon">▶</span></div>
         </div>
-
         <div class="card" data-cat="clicker" data-name="2048" onclick="lancerJeu('g/2048.html')">
             <span class="badge">Puzzle</span>
             <div class="thumb" style="background: linear-gradient(135deg, #ca8a04, #facc15); color: #fff;">2048</div>
             <div class="card-info"><span class="card-title">2048</span><span class="play-icon">▶</span></div>
         </div>
-
         <div class="card" data-cat="clicker" data-name="cookie clicker" onclick="lancerJeu('g/cookie.html')">
             <span class="badge">Idle</span>
             <div class="thumb" style="background: linear-gradient(135deg, #451a03, #92400e);">🍪</div>
             <div class="card-info"><span class="card-title">Cookie Clicker</span><span class="play-icon">▶</span></div>
         </div>
-
         <div class="card" data-cat="clicker" data-name="spacebar clicker" onclick="lancerJeu('g/spacebar.html')">
             <span class="badge">Vitesse</span>
             <div class="thumb" style="background: linear-gradient(135deg, #1e293b, #475569); font-size: 1.3rem;">[ SPACE ]</div>
             <div class="card-info"><span class="card-title">Spacebar Clicker</span><span class="play-icon">▶</span></div>
         </div>
     </div>
-
     <script>
-        // Sauvegarde automatique pour jouer hors ligne une fois la page ouverte
-        if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('./sw.js');
-        }
-
+        if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js'); }
         const savedTitle = localStorage.getItem('cloakTitle');
         const savedIcon = localStorage.getItem('cloakIcon');
         if (savedTitle) document.title = savedTitle;
@@ -218,4 +96,36 @@
 
         function filtrerJeux() {
             const q = document.getElementById('search-bar').value.toLowerCase();
-            document.querySelectorAll('.card').forEach(card => {
+            document.querySelectorAll('.card').forEach(c => {
+                c.style.display = c.getAttribute('data-name').includes(q) ? 'flex' : 'none';
+            });
+        }
+        function filtrerCategorie(cat, btn) {
+            document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+            btn.classList.add('active');
+            document.querySelectorAll('.card').forEach(c => {
+                c.style.display = (cat === 'all' || c.getAttribute('data-cat') === cat) ? 'flex' : 'none';
+            });
+        }
+        function lancerJeu(url) {
+            const mode = localStorage.getItem('openMode') || 'newTab';
+            if (mode === 'sameTab') { window.location.href = url; }
+            else if (mode === 'aboutBlank') {
+                const win = window.open('about:blank', '_blank');
+                if (win) {
+                    win.document.title = savedTitle || 'Google Docs';
+                    if (savedIcon) {
+                        const l = win.document.createElement('link');
+                        l.rel = 'icon'; l.href = savedIcon;
+                        win.document.head.appendChild(l);
+                    }
+                    const f = win.document.createElement('iframe');
+                    f.style = "position:fixed; top:0; left:0; width:100%; height:100%; border:none;";
+                    f.src = url;
+                    win.document.body.appendChild(f);
+                }
+            } else { window.open(url, '_blank'); }
+        }
+    </script>
+</body>
+</html>
