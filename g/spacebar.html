@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Spacebar Clicker</title>
+    <style>
+        body { background: #181818; color: white; font-family: Arial, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+        #spacebar { width: 340px; height: 70px; background: #d6cbb5; color: #222; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; letter-spacing: 6px; border-bottom: 8px solid #8c826d; cursor: pointer; user-select: none; margin-top: 20px; }
+        #spacebar.active { transform: translateY(5px); border-bottom-width: 3px; }
+    </style>
+</head>
+<body>
+    <h1>Appuis : <span id="hits">0</span></h1>
+    <div id="spacebar" onmousedown="press()" onmouseup="release()">SPACEBAR</div>
+    <script>
+        let hits = 0, locked = false;
+        const bar = document.getElementById('spacebar');
+        function press() { hits++; document.getElementById('hits').innerText = hits; bar.classList.add('active'); }
+        function release() { bar.classList.remove('active'); }
+        document.addEventListener('keydown', e => { if (e.code === 'Space' && !locked) { locked = true; press(); } });
+        document.addEventListener('keyup', e => { if (e.code === 'Space') { locked = false; release(); } });
+    </script>
+</body>
+</html>
