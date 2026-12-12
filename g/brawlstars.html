@@ -1,0 +1,377 @@
+---
+
+### 2. File `g/brawlstars.html` (Solo / Duo / Knockout / Brawl Ball)
+```html
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Brawl Stars - Solo / Duo / Knockout / Brawl Ball</title>
+    <style>
+        * { box-sizing: border-box; user-select: none; }
+        body { margin: 0; background: #10141f; color: #fff; font-family: system-ui, sans-serif; overflow: hidden; }
+        #select-screen { position: fixed; inset: 0; background: radial-gradient(circle at center, #1f2c4d 0%, #0b0e17 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 30; padding: 20px; }
+        .bs-logo { font-size: 2.8rem; font-weight: 900; color: #ffca28; text-shadow: 0 4px 0 #b26a00; margin-bottom: 10px; }
+        .modes-bar { display: flex; gap: 12px; margin-bottom: 22px; flex-wrap: wrap; justify-content: center; }
+        .mode-btn { padding: 10px 18px; border-radius: 10px; border: 2px solid #3949ab; background: #182036; color: #fff; font-weight: bold; cursor: pointer; transition: 0.2s; }
+        .mode-btn.active { border-color: #ffca28; background: #2c387e; box-shadow: 0 0 15px rgba(255,202,40,0.5); color: #ffca28; }
+        .brawlers-grid { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; max-width: 1050px; }
+        .brawler-card { width: 210px; background: #1c253b; border: 3px solid #3949ab; border-radius: 14px; padding: 16px; text-align: center; cursor: pointer; transition: 0.18s; }
+        .brawler-card:hover { transform: translateY(-6px); border-color: #ffca28; }
+        .avatar { width: 72px; height: 72px; border-radius: 50%; margin: 0 auto 10px; display: flex; align-items: center; justify-content: center; font-size: 2.4rem; border: 3px solid #fff; }
+        .desc { font-size: 0.8rem; color: #cfd8dc; line-height: 1.35; }
+        #hud-top { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); display: none; gap: 24px; background: rgba(15,20,35,0.9); border: 2px solid #ffca28; padding: 8px 24px; border-radius: 14px; font-weight: bold; font-size: 1.05rem; z-index: 10; }
+        #hud-bottom { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); display: none; align-items: center; gap: 20px; background: rgba(15,20,35,0.88); padding: 10px 22px; border-radius: 16px; border: 2px solid #334155; z-index: 10; }
+        .ammo-bars { display: flex; gap: 6px; }
+        .ammo-slot { width: 48px; height: 16px; background: #1e293b; border: 2px solid #000; border-radius: 4px; overflow: hidden; }
+        .ammo-fill { height: 100%; width: 100%; background: #ff7043; }
+        #super-btn { width: 70px; height: 70px; border-radius: 50%; background: #1e293b; border: 4px solid #475569; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 900; color: #94a3b8; cursor: pointer; }
+        #super-btn.ready { background: radial-gradient(circle, #ffee58, #f57f17); border-color: #fff; color: #111; box-shadow: 0 0 20px #ffca28; }
+        #controls-hint { position: fixed; bottom: 15px; left: 15px; font-size: 0.82rem; color: #cbd5e1; background: rgba(0,0,0,0.65); padding: 8px 12px; border-radius: 8px; display: none; }
+        #end-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.88); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 40; }
+        .btn-play { margin-top: 15px; padding: 12px 30px; font-size: 1.2rem; background: #ffca28; color: #111; border: none; border-radius: 10px; font-weight: 900; cursor: pointer; }
+        canvas { display: block; cursor: crosshair; }
+    </style>
+</head>
+<body>
+    <div id="select-screen">
+        <div class="bs-logo">BRAWL STARS PC</div>
+        <div class="modes-bar">
+            <button class="mode-btn active" onclick="selectMode('solo', this)">💀 Survivant Solo (10)</button>
+            <button class="mode-btn" onclick="selectMode('duo', this)">👥 Survivant Duo (5x2)</button>
+            <button class="mode-btn" onclick="selectMode('knockout', this)">🥊 Hors-Jeu / Knockout (3v3)</button>
+            <button class="mode-btn" onclick="selectMode('brawlball', this)">⚽ Brawl Ball (3v3)</button>
+        </div>
+        <div class="brawlers-grid">
+            <div class="brawler-card" onclick="startGame('Shelly')">
+                <div class="avatar" style="background:#8e24aa;">🔫</div>
+                <h3>Shelly</h3>
+                <div class="desc"><b>Tir:</b> Fusil à pompe (5 plombs)<br><b>Super:</b> Super Chevrotine</div>
+            </div>
+            <div class="brawler-card" onclick="startGame('Colt')">
+                <div class="avatar" style="background:#e53935;">🤠</div>
+                <h3>Colt</h3>
+                <div class="desc"><b>Tir:</b> Rafale 6 balles rapides<br><b>Super:</b> Tempête de Balles</div>
+            </div>
+            <div class="brawler-card" onclick="startGame('ElPrimo')">
+                <div class="avatar" style="background:#1e88e5;">🤼</div>
+                <h3>El Costo</h3>
+                <div class="desc"><b>Tir:</b> 4 Coups de poing<br><b>Super:</b> Saut du Coude</div>
+            </div>
+            <div class="brawler-card" onclick="startGame('Spike')">
+                <div class="avatar" style="background:#43a047;">🌵</div>
+                <h3>Spike</h3>
+                <div class="desc"><b>Tir:</b> Grenade à 6 épines<br><b>Super:</b> Zone d'épines</div>
+            </div>
+        </div>
+    </div>
+    <div id="hud-top">
+        <div id="hud-main">Mode : Solo</div>
+        <div id="hud-sub">Survivants : 10</div>
+        <div>💀 Kills : <span id="kills-count" style="color:#ff5252;">0</span></div>
+    </div>
+    <div id="hud-bottom">
+        <div>
+            <div style="font-size:0.75rem; color:#ff7043; font-weight:bold; margin-bottom:4px;">MUNITIONS (Clic Gauche)</div>
+            <div class="ammo-bars">
+                <div class="ammo-slot"><div class="ammo-fill" id="ammo-0"></div></div>
+                <div class="ammo-slot"><div class="ammo-fill" id="ammo-1"></div></div>
+                <div class="ammo-slot"><div class="ammo-fill" id="ammo-2"></div></div>
+            </div>
+        </div>
+        <div id="super-btn" onclick="triggerSuper()">
+            <span style="font-size:0.72rem;">SUPER</span>
+            <span id="super-pct">0%</span>
+        </div>
+    </div>
+    <div id="controls-hint">ZQSD / Flèches : Bouger | Clic Gauche : Tirer (ou Passer le ballon) | E / Clic Droit : Super</div>
+    <div id="end-modal">
+        <h1 id="end-title" style="font-size:3.5rem; color:#ffca28; margin:0;">VICTOIRE !</h1>
+        <p id="end-stats" style="font-size:1.2rem; color:#ccc;"></p>
+        <button class="btn-play" onclick="location.reload()">Rejouer</button>
+    </div>
+    <canvas id="game"></canvas>
+    <script>
+        const canvas = document.getElementById('game'), ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+        let selectedMode = 'solo', MAP_W = 2000, MAP_H = 2000, gameStarted = false, gameOver = false, keys = {}, mouse = { x: canvas.width / 2, y: canvas.height / 2 };
+
+        const BRAWLERS = {
+            Shelly:  { icon: '🔫', color: '#8e24aa', hp: 3800, speed: 4.3, reload: 0.015, range: 260 },
+            Colt:    { icon: '🤠', color: '#e53935', hp: 3000, speed: 4.5, reload: 0.017, range: 440 },
+            ElPrimo: { icon: '🤼', color: '#1e88e5', hp: 6000, speed: 4.7, reload: 0.025, range: 135 },
+            Spike:   { icon: '🌵', color: '#43a047', hp: 2800, speed: 4.3, reload: 0.014, range: 360 }
+        };
+        const BOT_NAMES = ["Leon_Pro", "Mortis77", "Crow_YT", "Nita_Boss", "Jessie_FR", "Bibi_99", "Edgar_Dark", "Piper_Snipe", "Dynamike"];
+        let fighters = [], player = null, boxes = [], cubes = [], bullets = [], bushes = [], walls = [], poisonMargin = 0, frame = 0, ball = null, blueScore = 0, redScore = 0, roundBanner = "";
+
+        function selectMode(mode, btn) { selectedMode = mode; document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
+
+        function initArena() {
+            boxes = []; cubes = []; bullets = []; poisonMargin = 0;
+            if (selectedMode === 'solo' || selectedMode === 'duo') {
+                MAP_W = 2000; MAP_H = 2000;
+                walls = [{ x: 450, y: 450, w: 160, h: 50 }, { x: 1390, y: 450, w: 160, h: 50 }, { x: 450, y: 1500, w: 160, h: 50 }, { x: 1390, y: 1500, w: 160, h: 50 }, { x: 975, y: 550, w: 50, h: 160 }, { x: 975, y: 1290, w: 50, h: 160 }];
+                bushes = [{ x: 860, y: 860, w: 280, h: 280 }, { x: 240, y: 850, w: 160, h: 300 }, { x: 1600, y: 850, w: 160, h: 300 }];
+                const boxCoords = [, [1050, 1050], [500, 950], [1500, 950],, [950, 1650], [350, 350], [1650, 1650]];
+                boxes = boxCoords.map(c => ({ x: c[0], y: c[1], hp: 1500, size: 42 }));
+            } else {
+                MAP_W = 1600; MAP_H = 1000;
+                walls = [{ x: 420, y: 240, w: 45, h: 160 }, { x: 420, y: 600, w: 45, h: 160 }, { x: 1135, y: 240, w: 45, h: 160 }, { x: 1135, y: 600, w: 45, h: 160 }, { x: 775, y: 420, w: 50, h: 160 }];
+                bushes = [{ x: 650, y: 120, w: 300, h: 120 }, { x: 650, y: 760, w: 300, h: 120 }];
+                if (selectedMode === 'brawlball') {
+                    walls.push({ x: 140, y: 360, w: 30, h: 280 }, { x: 1430, y: 360, w: 30, h: 280 });
+                    ball = { x: MAP_W / 2, y: MAP_H / 2, vx: 0, vy: 0, carrier: null, r: 16 };
+                }
+            }
+        }
+
+        function createFighter(name, type, teamId, x, y, isPlayer = false) {
+            const st = BRAWLERS[type];
+return { name, type, teamId, icon: st.icon, color: st.color, x, y, spawnX: x, spawnY: y, r: 22, hp: st.hp, maxHp: st.hp, speed: st.speed, ammo: 3.0, reloadRate: st.reload, superCharge: 0, cubes: 0, kills: 0, isPlayer, alive: true, respawnTimer: 0, healDelay: 0, aiTimer: 0, aiDir: Math.random() * Math.PI * 2, dodgeDir: 1 };
+}
+function startGame(brawlerType) {
+document.getElementById('select-screen').style.display = 'none';
+document.getElementById('hud-top').style.display = 'flex';
+document.getElementById('hud-bottom').style.display = 'flex';
+document.getElementById('controls-hint').style.display = 'block';
+initArena(); fighters = []; const types = Object.keys(BRAWLERS);
+if (selectedMode === 'solo') {
+const spawns = [, [1800, 200], [200, 1800], [1800, 1800], [1000, 180],, [180, 1000], [1820, 1000], [550, 550], [1450, 1450]];
+player = createFighter("Toi", brawlerType, 0, spawns[0][0], spawns[0][1], true); fighters.push(player);
+for (let i = 1; i < 10; i++) fighters.push(createFighter(BOT_NAMES[i - 1], types[i % 4], i, spawns[i][0], spawns[i][1], false));
+} else if (selectedMode === 'duo') {
+const teamSpawns = [[[200, 200], [260, 260]], [[1800, 200], [1740, 260]], [[200, 1800], [260, 1740]], [[1800, 1800], [1740, 1740]], [[1000, 180], [1060, 180]]];
+player = createFighter("Toi", brawlerType, 0, teamSpawns[0][0][0], teamSpawns[0][0][1], true); fighters.push(player);
+fighters.push(createFighter("Allié_Pro", types[(types.indexOf(brawlerType) + 1) % 4], 0, teamSpawns[0][1][0], teamSpawns[0][1][1], false));
+let botIdx = 1;
+for (let t = 1; t < 5; t++) {
+fighters.push(createFighter(BOT_NAMES[botIdx++], types[t % 4], t, teamSpawns[t][0][0], teamSpawns[t][0][1], false));
+fighters.push(createFighter(BOT_NAMES[botIdx++], types[(t + 2) % 4], t, teamSpawns[t][1][0], teamSpawns[t][1][1], false));
+}
+} else {
+const blueSpawns = [[250, 250], [250, 500], [250, 750]], redSpawns = [[1350, 250], [1350, 500], [1350, 750]];
+player = createFighter("Toi", brawlerType, 'blue', blueSpawns[1][0], blueSpawns[1][1], true); fighters.push(player);
+fighters.push(createFighter("Allié_1", types[(types.indexOf(brawlerType) + 1) % 4], 'blue', blueSpawns[0][0], blueSpawns[0][1], false));
+fighters.push(createFighter("Allié_2", types[(types.indexOf(brawlerType) + 2) % 4], 'blue', blueSpawns[2][0], blueSpawns[2][1], false));
+for (let i = 0; i < 3; i++) fighters.push(createFighter(BOT_NAMES[i], types[i % 4], 'red', redSpawns[i][0], redSpawns[i][1], false));
+}
+gameStarted = true; loop();
+}
+document.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; if ((e.key.toLowerCase() === 'e' || e.code === 'Space') && gameStarted) triggerSuper(); });
+document.addEventListener('keyup', e => keys[e.key.toLowerCase
+()] = false);
+canvas.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('mousedown', e => {
+if (!gameStarted || gameOver || !player.alive) return;
+const angle = Math.atan2((mouse.y + getCamY()) - player.y, (mouse.x + getCamX()) - player.x);
+if (e.button === 0) shoot(player, angle, false);
+if (e.button === 2) triggerSuper();
+});
+function triggerSuper() {
+if (!player || !player.alive) return;
+const angle = Math.atan2((mouse.y + getCamY()) - player.y, (mouse.x + getCamX()) - player.x);
+if (ball && ball.carrier === player) { shoot(player, angle, true); return; }
+if (player.superCharge < 100) return;
+shoot(player, angle, true); player.superCharge = 0;
+}
+function shoot(shooter, angle, isSuper) {
+if (ball && ball.carrier === shooter) {
+ball.carrier = null;
+const power = isSuper && shooter.superCharge >= 100 ? 22 : 14;
+if (isSuper && shooter.superCharge >= 100) shooter.superCharge = 0;
+ball.vx = Math.cos(angle) * power; ball.vy = Math.sin(angle) * power;
+return;
+}
+if (!isSuper) { if (shooter.ammo < 1) return; shooter.ammo -= 1; }
+shooter.healDelay = 180; const mult = 1 + shooter.cubes * 0.12;
+if (shooter.type === 'Shelly') {
+const count = isSuper ? 9 : 5, spread = isSuper ? 0.45 : 0.35;
+for (let i = 0; i < count; i++) {
+const a = angle - spread / 2 + (spread / (count - 1)) * i;
+bullets.push({ owner: shooter, x: shooter.x, y: shooter.y, vx: Math.cos(a) * 12, vy: Math.sin(a) * 12, r: isSuper ? 9 : 6, dmg: (isSuper ? 360 : 260) * mult, life: isSuper ? 26 : 21, color: isSuper ? '#ffca28' : '#ce93d8', isSuper });
+}
+} else if (shooter.type === 'Colt') {
+const count = isSuper ? 10 : 6;
+for (let i = 0; i < count; i++) setTimeout(() => { if (!shooter.alive) return; bullets.push({ owner: shooter, x: shooter.x, y: shooter.y, vx: Math.cos(angle) * 15, vy: Math.sin(angle) * 15, r: isSuper ? 8 : 5, dmg: (isSuper ? 280 : 220) * mult, life: isSuper ? 36 : 28, color: isSuper ? '#ffca28' : '#ef5350', isSuper }); }, i * 45);
+} else if (shooter.type === 'ElPrimo') {
+if (isSuper) {
+const nx = Math.max(40, Math.min(MAP_W - 40, shooter.x + Math.cos(angle) * 240)), ny = Math.max(40, Math.min(MAP_H - 40, shooter.y + Math.sin(angle) * 240));
+if (!collideWall(nx, ny, shooter.r)) { shooter.x = nx; shooter.y = ny; }
+fighters.forEach(f => { if (f.teamId !== shooter.teamId && f.alive && Math.hypot(f.x - shooter.x, f.y - shooter.y) < 130) damageFighter(shooter, f, 900 * mult, true); });
+} else {
+for (let i = 0; i < 4; i++) setTimeout(() => { if (!shooter.alive) return; bullets.push({ owner: shooter, x: shooter.x, y: shooter.y, vx: Math.cos(angle) * 11, vy: Math.sin(angle) * 11, r: 14, dmg: 320 * mult, life: 11, color: '#42a5f5', isSuper: false }); }, i * 60);
+}
+} else if (shooter.type === 'Spike') {
+bullets.push({ owner: shooter, x: shooter.x, y: shooter.y, vx: Math.cos(angle) * 10, vy: Math.sin(angle) * 10, r: isSuper ? 18 : 12, dmg: (isSuper ? 700 : 480) * mult, life: 32, color: isSuper ? '#ffca28' : '#66bb6a', isSuper, split: true });
+}
+}
+function damageFighter(attacker, victim, amount, isSuper) {
+victim.hp -= amount; victim.healDelay = 180;
+if (!isSuper) attacker.superCharge = Math.min(100, attacker.superCharge + 18);
+if (victim.hp <= 0 && victim.alive) {
+victim.alive = false; attacker.kills++;
+if (ball && ball.carrier === victim) ball.carrier = null;
+if (selectedMode === 'solo' || selectedMode === 'duo') {
+const dropCount = Math.max(1, Math.floor(victim.cubes / 2) + 1);
+for (let i = 0; i < dropCount; i++) cubes.push({ x: victim.x + (Math.random() - 0.5) * 45, y: victim.y + (Math.random() - 0.5) * 45 });
+if (selectedMode === 'duo' && fighters.some(f => f !== victim && f.teamId === victim.teamId && f.alive)) victim.respawnTimer = 360;
+} else if (selectedMode === 'brawlball') victim.respawnTimer = 240;
+checkRules();
+}
+}
+function checkRules() {
+if (selectedMode === 'solo') {
+const alive = fighters.filter(f => f.alive);
+if (!player.alive || alive.length <= 1) endGame(player.alive ? "🏆 TOP 1 — VICTOIRE !" : ÉLIMINÉ (RANG #${alive.length + 1}));
+} else if (selectedMode === 'duo') {
+const myTeamAlive = fighters.some(f => f.teamId === 0 && f.alive), aliveTeams = new Set(fighters.filter(f => f.alive).map(f => f.teamId));
+if (!myTeamAlive || aliveTeams.size <= 1) endGame(myTeamAlive ? "🏆 TOP 1 DUO — VICTOIRE !" : DUO ÉLIMINÉ (RANG #${aliveTeams.size + 1}));
+} else if (selectedMode === 'knockout') {
+const blueAlive = fighters.some(f => f.teamId === 'blue' && f.alive), redAlive = fighters.some(f => f.teamId === 'red' && f.alive);
+if (!blueAlive || !redAlive) {
+if (!redAlive) blueScore++; else redScore++;
+if (blueScore >= 2 || redScore >= 2) endGame(blueScore >= 2 ? "🏆 VICTOIRE KNOCKOUT (2-0) !" : "DÉFAITE KNOCKOUT !");
+else resetRound(redAlive ? "Manche Rouge !" : "Manche Bleue !");
+}
+}
+}
+function resetRound(msg) {
+roundBanner = msg; setTimeout(() => roundBanner = "", 2000); poisonMargin = 0; bullets = [];
+fighters.forEach(f => { f.alive = true; f.hp = f.maxHp; f.ammo = 3; f.x = f.spawnX; f.y = f.spawnY; });
+if (ball) { ball.x = MAP_W / 2; ball.y = MAP_H / 2; ball.vx = 0; ball.vy = 0; ball.carrier = null; }
+}
+function endGame(title) { gameOver = true; document.getElementById('end-title').innerText = title; document.getElementById('end-stats').innerText = Tes éliminations : ${player.kills}; document.getElementById('end-modal').style.display = 'flex'; }
+function collideWall(x, y, r) { for (const w of walls) if (x + r > w.x && x - r < w.x + w.w && y + r > w.y && y - r < w.y + w.h) return true; return false; }
+function isInBush(x, y) { for (const b of bushes) if (x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h) return true; return false; }
+function update() {
+if (!gameStarted || gameOver) return;
+frame++;
+if (selectedMode !== 'brawlball' && frame % 5 === 0 && poisonMargin < MAP_H * 0.42) poisonMargin += 0.5;
+if (ball) {
+if (ball.carrier) { ball.x = ball.carrier.x; ball.y = ball.carrier.y + 12; }
+else {
+ball.x += ball.vx; ball.y += ball.vy; ball.vx *= 0.94; ball.vy *= 0.94;
+if (ball.y < 20 || ball.y > MAP_H - 20) ball.vy *= -1;
+if (collideWall(ball.x, ball.y, ball.r)) { ball.vx *= -1; ball.vy *= -1; }
+if (ball.y > 350 && ball.y < 650) {
+if (ball.x < 35) { redScore++; if (redScore >= 2) endGame("DÉFAITE BRAWL BALL (0-2)"); else resetRound("⚽ BUT POUR LES ROUGES !"); return; }
+else if (ball.x > MAP_W - 35) { blueScore++; if (blueScore >= 2) endGame("🏆 BUT ! VICTOIRE BRAWL BALL !"); else resetRound("⚽ BUT POUR LES BLEUS !"); return; }
+}
+ball.x = Math.max(20, Math.min(MAP_W - 20, ball.x));
+fighters.forEach(f => { if (f.alive && !ball.carrier && Math.hypot(f.x - ball.x, f.y - ball.y) < f.r + ball.r) ball.carrier = f; });
+}
+}
+fighters.forEach(f => {
+if (!f.alive) {
+if (f.respawnTimer > 0) {
+f.respawnTimer--;
+if (f.respawnTimer <= 0) {
+const mate = fighters.find(m => m !== f && m.teamId === f.teamId && m.alive);
+if (selectedMode === 'duo' && mate) { f.alive = true; f.hp = f.maxHp; f.x = mate.x; f.y = mate.y; }
+else if (selectedMode === 'brawlball') { f.alive = true; f.hp = f.maxHp; f.x = f.spawnX; f.y = f.spawnY; }
+}
+}
+return;
+}
+if (f.ammo < 3) f.ammo = Math.min(3, f.ammo + f.reloadRate);
+if (f.healDelay > 0) f.healDelay--; else if (f.hp < f.maxHp) f.hp = Math.min(f.maxHp, f.hp + f.maxHp * 0.004);
+if (poisonMargin > 0 && (f.x < poisonMargin || f.x > MAP_W - poisonMargin || f.y < poisonMargin || f.y > MAP_H - poisonMargin)) { if (frame % 30 === 0) damageFighter(f, f, 450, true); }
+cubes = cubes.filter(c => { if (Math.hypot(c.x - f.x, c.y - f.y) < f.r + 18) { f.cubes++; f.maxHp += 400; f.hp += 400; return false; } return true; });
+if (f.isPlayer) {
+let dx = 0, dy = 0;
+if (keys['z'] || keys['w'] || keys['arrowup']) dy -= 1; if (keys['s'] || keys['arrowdown']) dy += 1;
+if (keys['q'] || keys['a'] || keys['arrowleft']) dx -= 1; if (keys['d'] || keys['arrowright']) dx += 1;
+if (dx !== 0 || dy !== 0) {
+const len = Math.hypot(dx, dy), nx = f.x + (dx / len) * f.speed, ny = f.y + (dy / len) * f.speed;
+if (!collideWall(nx, f.y, f.r) && nx > 25 && nx < MAP_W - 25) f.x = nx;
+if (!collideWall(f.x, ny, f.r) && ny > 25 && ny < MAP_H - 25) f.y = ny;
+}
+} else {
+f.aiTimer--;
+if (f.aiTimer <= 0) { f.aiTimer = 45 + Math.random() * 40; f.dodgeDir *= -1; f.aiDir = Math.atan2(MAP_H / 2 - f.y, MAP_W / 2 - f.x) + (Math.random() - 0.5) * 1.5; }
+if (selectedMode === 'brawlball' && ball) {
+if (ball.carrier === f) {
+const goalX = f.teamId === 'blue' ? MAP_W - 30 : 30, angGoal = Math.atan2(500 - f.y, goalX - f.x);
+if (Math.hypot(goalX - f.x, 500 - f.y) < 320) shoot(f, angGoal, f.superCharge >= 100); else moveBot(f, angGoal);
+return;
+} else if (!ball.carrier) { moveBot(f, Math.atan2(ball.y - f.y, ball.x - f.x)); return; }
+}
+let target = null, minDist = 520;
+fighters.forEach(other => {
+if (other.teamId !== f.teamId && other.alive && (!isInBush(other.x, other.y) || Math.hypot(other.x - f.x, other.y - f.y) < 150)) {
+const d = Math.hypot(other.x - f.x, other.y - f.y); if (d < minDist) { minDist = d; target = other; }
+}
+});
+if (target) {
+const ang = Math.atan2(target.y - f.y, target.x - f.x), idealRange = BRAWLERS[f.type].range * 0.8;
+if (f.hp < f.maxHp * 0.3) moveBot(f, ang + Math.PI);
+else if (minDist > idealRange) moveBot(f, ang + 0.3 * f.dodgeDir);
+else moveBot(f, ang + (Math.PI / 2) * f.dodgeDir);
+if (f.superCharge >= 100 && minDist <= BRAWLERS[f.type].range) { shoot(f, ang, true); f.superCharge = 0; }
+else if (f.ammo >= 1 && minDist <= BRAWLERS[f.type].range && Math.random() < 0.09) shoot(f, ang, false);
+} else moveBot(f, f.aiDir);
+}
+});
+bullets.forEach(b => {
+b.x += b.vx; b.y += b.vy; b.life--;
+if (collideWall(b.x, b.y, b.r)) { b.life = 0; return; }
+boxes.forEach(box => { if (box.hp > 0 && Math.abs(b.x - box.x) < box.size / 2 + b.r && Math.abs(b.y - box.y) < box.size / 2 + b.r) { box.hp -= b.dmg; b.life = 0; if (box.hp <= 0) cubes.push({ x: box.x, y: box.y }); } });
+fighters.forEach(f => { if (f.teamId !== b.owner.teamId && f.alive && Math.hypot(f.x - b.x, f.y - b.y) < f.r + b.r) { damageFighter(b.owner, f, b.dmg, b.isSuper); b.life = 0; } });
+if (b.life <= 0 && b.split) for (let i = 0; i < 6; i++) { const a = (Math.PI * 2 / 6) * i; bullets.push({ owner: b.owner, x: b.x, y: b.y, vx: Math.cos(a) * 11, vy: Math.sin(a) * 11, r: 5, dmg: b.dmg * 0.45, life: 14, color: '#a5d6a7', isSuper: false }); }
+});
+boxes = boxes.filter(b => b.hp > 0); bullets = bullets.filter(b => b.life > 0);
+document.getElementById('kills-count').innerText = player.kills;
+if (selectedMode === 'solo') { document.getElementById('hud-main').innerText = "Mode : Survivant Solo"; document.getElementById('hud-sub').innerText = Survivants : ${fighters.filter(f => f.alive).length}/10 | ⚡ ${player.cubes}; }
+else if (selectedMode === 'duo') { document.getElementById('hud-main').innerText = "Mode : Survivant Duo"; document.getElementById('hud-sub').innerText = Duos restants : ${new Set(fighters.filter(f => f.alive).map(f => f.teamId)).size}/5 | ⚡ ${player.cubes}; }
+else if (selectedMode === 'knockout') { document.getElementById('hud-main').innerText = Knockout : Bleu ${blueScore} - ${redScore} Rouge; document.getElementById('hud-sub').innerText = Bleus : ${fighters.filter(f => f.teamId==='blue' && f.alive).length} vs Rouges : ${fighters.filter(f => f.teamId==='red' && f.alive).length}; }
+else if (selectedMode === 'brawlball') { document.getElementById('hud-main').innerText = ⚽ Brawl Ball : Bleu ${blueScore} - ${redScore} Rouge; document.getElementById('hud-sub').innerText = "Premier à 2 buts !"; }
+for (let i = 0; i < 3; i++) document.getElementById('ammo-' + i).style.width = (Math.max(0, Math.min(1, player.ammo - i)) * 100) + '%';
+const supBtn = document.getElementById('super-btn'); document.getElementById('super-pct').innerText = Math.floor(player.superCharge) + '%';
+if (player.superCharge >= 100) supBtn.classList.add('ready'); else supBtn.classList.remove('ready');
+}
+function moveBot(bot, angle) {
+const nx = bot.x + Math.cos(angle) * bot.speed * 0.9, ny = bot.y + Math.sin(angle) * bot.speed * 0.9;
+if (!collideWall(nx, bot.y, bot.r) && nx > 35 && nx < MAP_W - 35) bot.x = nx;
+if (!collideWall(bot.x, ny, bot.r) && ny > 35 && ny < MAP_H - 35) bot.y = ny;
+}
+function getCamX() { return Math.max(0, Math.min(MAP_W - canvas.width, player.x - canvas.width / 2)); }
+function getCamY() { return Math.max(0, Math.min(MAP_H - canvas.height, player.y - canvas.height / 2)); }
+function draw() {
+ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.save(); ctx.translate(-getCamX(), -getCamY());
+ctx.fillStyle = selectedMode === 'brawlball' ? '#388e3c' : '#d7a86e'; ctx.fillRect(0, 0, MAP_W, MAP_H);
+if (selectedMode === 'brawlball') {
+ctx.fillStyle = 'rgba(33, 150, 243, 0.4)'; ctx.fillRect(0, 350, 40, 300);
+ctx.fillStyle = 'rgba(244, 67, 54, 0.4)'; ctx.fillRect(MAP_W - 40, 350, 40, 300);
+ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(MAP_W / 2, 0); ctx.lineTo(MAP_W / 2, MAP_H); ctx.stroke();
+}
+bushes.forEach(b => { ctx.fillStyle = '#1b5e20'; ctx.fillRect(b.x, b.y, b.w, b.h); });
+walls.forEach(w => { ctx.fillStyle = '#5d4037'; ctx.fillRect(w.x, w.y, w.w, w.h); ctx.strokeStyle = '#271c19'; ctx.lineWidth = 3; ctx.strokeRect(w.x, w.y, w.w, w.h); });
+boxes.forEach(box => { ctx.fillStyle = '#1976d2'; ctx.fillRect(box.x - box.size / 2, box.y - box.size / 2, box.size, box.size); ctx.fillStyle = '#fff'; ctx.font = 'bold 11px Arial'; ctx.textAlign = 'center'; ctx.fillText(Math.ceil(box.hp), box.x, box.y - box.size / 2 - 5); });
+cubes.forEach(c => { ctx.fillStyle = '#00e676'; ctx.fillRect(c.x - 10, c.y - 10, 20, 20); });
+fighters.forEach(f => {
+if (!f.alive) return;
+const isAlly = f.teamId === player.teamId, hidden = isInBush(f.x, f.y);
+if (hidden && !isAlly && Math.hypot(f.x - player.x, f.y - player.y) > 160) return;
+ctx.save(); if (hidden) ctx.globalAlpha = 0.55;
+if (f.superCharge >= 100) { ctx.strokeStyle = '#ffca28'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(f.x, f.y, f.r + 7, 0, Math.PI * 2); ctx.stroke(); }
+ctx.fillStyle = f.color; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+ctx.strokeStyle = isAlly ? '#00e676' : '#ff1744'; ctx.lineWidth = 3; ctx.stroke();
+ctx.font = '22px Arial'; ctx.textAlign = 'center'; ctx.fillText(f.icon, f.x, f.y + 8);
+ctx.fillStyle = '#111'; ctx.fillRect(f.x - 28, f.y - 36, 56, 7);
+ctx.fillStyle = isAlly ? '#00e676' : '#ff1744'; ctx.fillRect(f.x - 28, f.y - 36, 56 * Math.max(0, f.hp / f.maxHp), 7);
+ctx.font = 'bold 12px Arial'; ctx.fillStyle = '#fff'; ctx.fillText(f.cubes > 0 ? ${f.name} ⚡${f.cubes} : f.name, f.x, f.y - 42);
+ctx.restore();
+});
+if (ball) { ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.stroke(); }
+bullets.forEach(b => { ctx.fillStyle = b.color; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill(); });
+if (poisonMargin > 0) {
+ctx.fillStyle = 'rgba(76, 175, 80, 0.35)';
+ctx.fillRect(0, 0, MAP_W, poisonMargin); ctx.fillRect(0, MAP_H - poisonMargin, MAP_W, poisonMargin);
+ctx.fillRect(0, poisonMargin, poisonMargin, MAP_H - poisonMargin * 2); ctx.fillRect(MAP_W - poisonMargin, poisonMargin, poisonMargin, MAP_H - poisonMargin * 2);
+}
+ctx.restore();
+if (roundBanner) { ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(0, canvas.height / 2 - 45, canvas.width, 90); ctx.fillStyle = '#ffca28'; ctx.font = 'bold 2.2rem Arial'; ctx.textAlign = 'center'; ctx.fillText(roundBanner, canvas.width / 2, canvas.height / 2 + 12); }
+}
+function loop() { update(); draw(); requestAnimationFrame(loop); }
