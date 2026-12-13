@@ -1,4 +1,5 @@
-const CACHE_NAME = 'nexus-arcade-v1';
+coconst CACHE_NAME = 'nexus-arcade-v2';
+
 const FILES_TO_CACHE = [
     './',
     './index.html',
