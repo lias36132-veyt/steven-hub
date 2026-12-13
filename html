@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Unity to Single-File HTML Packer</title>
+    <style>
+        body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; padding: 40px; max-width: 650px; margin: auto; }
+        .box { background: #1e293b; padding: 25px; border-radius: 14px; border: 1px solid #38bdf8; }
+        label { display: block; margin-top: 15px; font-weight: bold; color: #38bdf8; }
+        input { margin-top: 6px; width: 100%; }
+        button { margin-top: 25px; width: 100%; padding: 14px; background: #00f5d4; color: #0f172a; border: none; border-radius: 10px; font-weight: 900; font-size: 1.1rem; cursor: pointer; }
+        #status { margin-top: 15px; color: #fbbf24; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="box">
+        <h2>📦 Unity WebGL → Single-File HTML Packer</h2>
+        <p>Select the 4 files from the game's <code>Build/</code> folder to merge them into one offline <code>.html</code> file:</p>
+
+        <label>1. Loader File (.loader.js)</label>
+        <input type="file" id="f-loader" accept=".js">
+
+        <label>2. Framework File (.framework.js / .framework.js.unityweb)</label>
+        <input type="file" id="f-framework">
+
+        <label>3. Data File (.data / .data.unityweb)</label>
+        <input type="file" id="f-data">
+
+        <label>4. Wasm File (.wasm / .wasm.unityweb)</label>
+        <input type="file" id="f-wasm">
+
+        <button onclick="packGame()">⚡ Generate Single-File .HTML</button>
+        <div id="status"></div>
+    </div>
+
+    <script>
+        function toBase64(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result.split(',')[1]);
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function packGame() {
+            const loaderFile = document.getElementById('f-loader').files[0];
+            const fwFile = document.getElementById('f-framework').files[0];
+            const dataFile = document.getElementById('f-data').files[0];
+            const wasmFile = document.getElementById('f-wasm').files[0];
+
+            if (!loaderFile || !fwFile || !dataFile || !wasmFile) {
+                alert("Please select all 4 files first!");
+                return;
+            }
+
+            const status = document.getElementById('status');
+            status.innerText = "Packing files into Base64... Please wait (may take 10-20 seconds)...";
+
+            const loaderText = await loaderFile.text();
+            const fwB64 = await toBase64(fwFile);
+            const dataB64 = await toBase64(dataFile);
+            const wasmB64 = await toBase64(wasmFile);
+
+            const singleHtml = `<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Single-File Unity Game</title>
+    <style>html,body,canvas{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000;}</style>
+</head>
+<body>
+    <canvas id="unity-canvas"></canvas>
+    <script>
+        function b64ToBlobUrl(b64, type) {
+            const bin = atob(b64);
+            const arr = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+            return URL.createObjectURL(new Blob([arr], { type }));
+        }
+        const FW_URL = b64ToBlobUrl("${fwB64}", "application/javascript");
+        const DATA_URL = b64ToBlobUrl("${dataB64}", "application/octet-stream");
+        const WASM_URL = b64ToBlobUrl("${wasmB64}", "application/wasm");
+    <\/script>
+    <script>${loaderText}<\/script>
+    <script>
+        createUnityInstance(document.querySelector("#unity-canvas"), {
+            dataUrl: DATA_URL,
+            frameworkUrl: FW_URL,
+            codeUrl: WASM_URL,
+            streamingAssetsUrl: "StreamingAssets",
+            companyName: "OfflineArcade",
+            productName: "SubwaySurfers",
+            productVersion: "1.0"
+        });
+    <\/script>
+</body>
+</html>`;
+
+            const blob = new Blob([singleHtml], { type: "text/html" });
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = "subwaysurfers-singlefile.html";
+            a.click();
+            status.innerText = "✅ Done! Saved as subwaysurfers-singlefile.html";
+        }
+    </script>
+</body>
+</html>
